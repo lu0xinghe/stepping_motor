@@ -18,7 +18,7 @@ void PWM_Init(void)
 	
 	GPIO_InitTypeDef GPIO_InitStructure;
 	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF_PP;
-	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_0 | GPIO_Pin_1 | GPIO_Pin_2 | GPIO_Pin_3;
+	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_0 | GPIO_Pin_1 ;
 	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
 	GPIO_Init(GPIOA, &GPIO_InitStructure);
 	
@@ -28,7 +28,7 @@ void PWM_Init(void)
 	TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;//时钟分频因子，数字滤波采样频率的参数
 	TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up;
 	TIM_TimeBaseInitStructure.TIM_Period = 65535;		//ARR
-	TIM_TimeBaseInitStructure.TIM_Prescaler = 18 - 1;		//PSC
+	TIM_TimeBaseInitStructure.TIM_Prescaler = 9 - 1;		//PSC
 	TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0; //高级定时器功能
 	TIM_TimeBaseInit(TIM2, &TIM_TimeBaseInitStructure);
 	
@@ -45,16 +45,8 @@ void PWM_Init(void)
 	TIM_OC2Init(TIM2, &TIM_OCInitStructure);
 	TIM_OC2PreloadConfig(TIM2,TIM_OCPreload_Disable);    //关闭预装载
 	
-	TIM_OCInitStructure.TIM_Pulse = CR3;		//CCR 比较值
-	TIM_OC3Init(TIM2, &TIM_OCInitStructure);
-	TIM_OC3PreloadConfig(TIM2,TIM_OCPreload_Disable);    //关闭预装载
-	
-	TIM_OCInitStructure.TIM_Pulse = CR4;		//CCR 比较值
-	TIM_OC4Init(TIM2, &TIM_OCInitStructure);
-	TIM_OC4PreloadConfig(TIM2,TIM_OCPreload_Disable);    //关闭预装载
-	
-	TIM_ClearFlag(TIM2,TIM_FLAG_CC1|TIM_FLAG_CC2|TIM_FLAG_CC3|TIM_FLAG_CC4);
-	TIM_ITConfig(TIM2,TIM_IT_CC1|TIM_IT_CC2|TIM_IT_CC3|TIM_IT_CC4,ENABLE); //开启定时器3比较中断
+	TIM_ClearFlag(TIM2,TIM_FLAG_CC1|TIM_FLAG_CC2);
+	TIM_ITConfig(TIM2,TIM_IT_CC1|TIM_IT_CC2,ENABLE); //开启定时器3比较中断
     
 	NVIC_PriorityGroupConfig(NVIC_PriorityGroup_0);
     

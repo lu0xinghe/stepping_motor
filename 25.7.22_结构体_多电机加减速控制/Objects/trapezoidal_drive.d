@@ -31,3 +31,4 @@
 .\objects\trapezoidal_drive.o: ALG\Trapezoidal_drive.h
 .\objects\trapezoidal_drive.o: .\System\Timer.h
 .\objects\trapezoidal_drive.o: .\Hardware\PWM.h
+.\objects\trapezoidal_drive.o: .\Hardware\Key.h

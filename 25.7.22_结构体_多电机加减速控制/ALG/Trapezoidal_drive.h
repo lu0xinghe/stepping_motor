@@ -4,6 +4,8 @@
 #define A_1000XX 1000*1000
 #define A_1000X 1000
 
+extern int CR1,CR2;
+
 typedef struct {
     int ID;
     
@@ -15,9 +17,12 @@ typedef struct {
 
 struct stepping_motor{
     
+    int motor_EN;
+    int Num;
+    
     int Vt;
-    int X_now;
-    int bushu;
+    long long X_now;
+    long long bushu;
     
     int last_Num_cut;
     int last_Num_yun;
@@ -32,9 +37,11 @@ struct stepping_motor{
     int state;
 }; 
 
+void Veer_init(void);
+void limit_Init(void);
 int now_velocity(Input *I);
 int transform_pulse(void);//确定频率
-void location(float Vt_n,float a, int state,Input *I);//确定位置
+void location(Input *I);//确定位置
 void calculate_location(Input *I);//计算步长
 
 #endif

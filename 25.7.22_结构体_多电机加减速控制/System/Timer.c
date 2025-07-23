@@ -48,6 +48,11 @@ void Timer_Init(void)
 	
 	/*TIM使能*/
 	TIM_Cmd(TIM3, ENABLE);			//使能TIM2，定时器开始运行
+    
+    TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Enable);
+    TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Enable);
+    TIM_ITConfig(TIM2 , TIM_IT_CC1, ENABLE);
+    TIM_ITConfig(TIM2 , TIM_IT_CC2, ENABLE);
 }
 
 /* 定时器中断函数，可以复制到使用它的地方

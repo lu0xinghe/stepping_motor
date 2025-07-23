@@ -2,13 +2,35 @@
 #include "Trapezoidal_drive.h"
 #include "Timer.h"
 #include "PWM.h"
+#include "Key.h"
 
-int Num, TIM;			//定义在定时器中断里自增的变量
+int TIM;			//定义在定时器中断里自增的变量
 
 int pulse_frequency_1;
 int pulse_frequency_2;
-
 struct stepping_motor ST_M1,ST_M2;
+
+void Veer_init(void)
+{ 
+  GPIO_InitTypeDef  GPIO_LED; //定义GPIO结构体变量
+  	
+  RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE); //使能GPIOB端口的时钟
+  	
+  GPIO_LED.GPIO_Pin = GPIO_Pin_2|GPIO_Pin_3;		  //LED端口配置
+  GPIO_LED.GPIO_Mode = GPIO_Mode_Out_PP;  //推挽输出
+  GPIO_LED.GPIO_Speed = GPIO_Speed_2MHz;  //IO口速度为2MHz
+  GPIO_Init(GPIOA, &GPIO_LED);			  //根据设定参数初始化GPIOB0
+  
+  GPIO_SetBits(GPIOA,GPIO_Pin_2|GPIO_Pin_3);	//GPIOB0输出高电平,初始化LED灭
+}
+
+void limit_Init()
+{
+    CR1=1000;
+    while(Key_GetNum()!=1);
+    CR2=1000;
+    while(Key_GetNum()!=1);
+}
 
 void calculate_location(Input *I)//加速度，减速度，最大速度，距离，百万级数值
 {
@@ -38,37 +60,39 @@ void calculate_location(Input *I)//加速度，减速度，最大速度，距离，百万级数值
 
 int now_velocity(Input *I)//加速度，最大速度，距离
 {
-    struct stepping_motor *ST_M;
-    if(I->ID==0)ST_M = &ST_M1;
-    else if(I->ID==1)ST_M = &ST_M2;
     
-    if (ST_M->bushu >= I->X/1000*6400/1000){
-        if(I->ID==0)TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);
-        if(I->ID==1)TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);
+    struct stepping_motor *ST_M;
+    if(I->ID==0){ST_M = &ST_M1;}
+    else if(I->ID==1){ST_M = &ST_M2;}
+    
+    if (ST_M->bushu >= I->X/1000*6400/1000&&ST_M->Vt==0){
+        if(I->ID==0){ST_M->motor_EN=0;TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);pulse_frequency_1=0;}
+        if(I->ID==1){ST_M->motor_EN=0;TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);pulse_frequency_2=0;}
         ST_M->Vt = 0;
         return 0;
     }
+    ST_M->motor_EN=1;
     if (ST_M->shape == 1)
     {
         if (ST_M->X_add >= ST_M->X_now)
         {
-            ST_M->Vt = I->add * Num / A_1000X;//1000倍
-            ST_M->last_Num_yun = Num;
+            ST_M->Vt = I->add * ST_M->Num / A_1000X;//1000倍
+            ST_M->last_Num_yun = ST_M->Num;
             ST_M->state = 0;
-            location(0, I->add, ST_M->state,I);
+            location(I);
         }
         else if (ST_M->X_constant_speed + ST_M->X_add >= ST_M->X_now && ST_M->X_now > ST_M->X_add)
         {
             ST_M->Vt = I->Vt_MAX;
-            ST_M->last_Num_cut = Num;
+            ST_M->last_Num_cut = ST_M->Num;
             ST_M->state = 1;
-            location(I->Vt_MAX, 0, ST_M->state,I);
+            location(I);
         }
         else if (ST_M->X_now > (ST_M->X_constant_speed + ST_M->X_add) && ST_M->X_now <= I->X)
         {
-            ST_M->Vt = I->Vt_MAX - I->cut * (Num - ST_M->last_Num_cut) / A_1000X;
+            ST_M->Vt = I->Vt_MAX - I->cut * (ST_M->Num - ST_M->last_Num_cut) / A_1000X;
             ST_M->state = 2;
-            location(I->Vt_MAX, -I->cut, ST_M->state,I);
+            location(I);
         }
         else if (I->X  <= ST_M->X_now)
         {
@@ -80,17 +104,17 @@ int now_velocity(Input *I)//加速度，最大速度，距离
     {
         if (ST_M->X_add >= ST_M->X_now)
         {
-            ST_M->Vt = I->add * Num / A_1000X;
-            ST_M->last_Num_yun = Num;
+            ST_M->Vt = I->add * ST_M->Num / A_1000X;
+            ST_M->last_Num_yun = ST_M->Num;
             ST_M->Last_Vt_add = ST_M->Vt;
             ST_M->state = 0;
-            location(0, I->add, ST_M->state,I);
+            location(I);
         }
         else if (ST_M->X_now > ST_M->X_add && ST_M->X_now <= I->X)
         {
-            ST_M->Vt = ST_M->Last_Vt_add - I->cut * (Num - ST_M->last_Num_yun) / A_1000X;
+            ST_M->Vt = ST_M->Last_Vt_add - I->cut * (ST_M->Num - ST_M->last_Num_yun) / A_1000X;
             ST_M->state = 3;
-            location(ST_M->Last_Vt_add, -I->cut, ST_M->state,I);
+            location(I);
         }
         else if (I->X - 0.01 <= ST_M->X_now)
         {
@@ -104,31 +128,24 @@ int now_velocity(Input *I)//加速度，最大速度，距离
 int transform_pulse_1()//transform转换
 {
     //42步进电机，16细分下
-    pulse_frequency_1 = 2000000 / (ST_M1.Vt * 3200/A_1000X);
+    pulse_frequency_1 = 4000000 / (ST_M1.Vt * 3200/A_1000X);
     return pulse_frequency_1;
 }
 
 int transform_pulse_2()//transform转换
 {
     //42步进电机，16细分下
-    pulse_frequency_2 = 2000000 / (ST_M2.Vt * 3200/A_1000X);
+    pulse_frequency_2 = 4000000 / (ST_M2.Vt * 3200/A_1000X);
     return pulse_frequency_2;
 }
 
-void location(float Vt_n, float a,int state,Input *I)//实时目标位置(计算)Vt_n为1000级，Num1000级，相乘为百万级与初始化的百万级对应
+void location(Input *I)//实时目标位置(计算)Vt_n为1000级，Num1000级，相乘为百万级与初始化的百万级对应
 {
     struct stepping_motor *ST_M;
     if(I->ID==0)ST_M = &ST_M1;
     else if(I->ID==1)ST_M = &ST_M2;
     
-    if (state == 0)
-        ST_M->X_now = a * Num * Num / A_1000X / 2;
-    if (state == 1)
-        ST_M->X_now = Vt_n * (Num - ST_M->last_Num_yun) + ST_M->X_add;
-    if (state == 2)
-        ST_M->X_now = Vt_n * (Num - ST_M->last_Num_cut) + a * (Num - ST_M->last_Num_cut) * (Num - ST_M->last_Num_cut) / A_1000X / 2 + ST_M->X_add + ST_M->X_constant_speed;
-    if (state == 3)
-        ST_M->X_now = Vt_n * (Num - ST_M->last_Num_yun) + a * (Num - ST_M->last_Num_yun) * (Num - ST_M->last_Num_yun) / A_1000X / 2 + ST_M->X_add + ST_M->X_constant_speed;
+    ST_M->X_now = ST_M->bushu*1000*1000/6400;
 }
 
 /**
@@ -145,31 +162,42 @@ void TIM2_IRQHandler(void)//定时器比较中断
     {
         TIM_ClearITPendingBit(TIM2, TIM_IT_CC1);
         TIM = TIM_GetCapture1(TIM2);
-        TIM_SetCompare1(TIM2, TIM + transform_pulse_1()); \
+        TIM_SetCompare1(TIM2, TIM + transform_pulse_1()+CR1); \
         if(ST_M1.Vt!=0)ST_M1.bushu++;
     }
     if (TIM_GetITStatus(TIM2, TIM_IT_CC2) == SET) //右前
     {
         TIM_ClearITPendingBit(TIM2, TIM_IT_CC2);
         TIM = TIM_GetCapture2(TIM2);
-        TIM_SetCompare2(TIM2, TIM + transform_pulse_2());
+        TIM_SetCompare2(TIM2, TIM + transform_pulse_2()+CR2);
         if(ST_M2.Vt!=0)ST_M2.bushu++;
     }
-    if (TIM_GetITStatus(TIM2, TIM_IT_CC3) == SET) //右后
-    {
-        TIM_ClearITPendingBit(TIM2, TIM_IT_CC3);
-    }
-    if (TIM_GetITStatus(TIM2, TIM_IT_CC4) == SET) //左后
-    {
-        TIM_ClearITPendingBit(TIM2, TIM_IT_CC4);
-    }
 }
+
+//void TIM2_IRQHandler(void)//定时器比较中断
+//{
+//    if (TIM_GetITStatus(TIM2, TIM_IT_CC1) == SET) //左前
+//    {
+//        TIM_ClearITPendingBit(TIM2, TIM_IT_CC1);
+//        TIM = TIM_GetCapture1(TIM2);
+//        TIM_SetCompare1(TIM2, TIM + CR1); \
+//        if(ST_M1.Vt!=0)ST_M1.bushu++;
+//    }
+//    if (TIM_GetITStatus(TIM2, TIM_IT_CC2) == SET) //右前
+//    {
+//        TIM_ClearITPendingBit(TIM2, TIM_IT_CC2);
+//        TIM = TIM_GetCapture2(TIM2);
+//        TIM_SetCompare2(TIM2, TIM + CR2);
+//        if(ST_M2.Vt!=0)ST_M2.bushu++;
+//    }
+//}
 
 void TIM3_IRQHandler(void)
 {
 	if (TIM_GetITStatus(TIM3, TIM_IT_Update) == SET)		//判断是否是TIM2的更新事件触发的中断
 	{
-		Num ++;												//Num为时间的1000倍
+        if(ST_M1.motor_EN==1)ST_M1.Num++;												
+        if(ST_M2.motor_EN==1)ST_M2.Num++;//Num为时间的1000倍
 		TIM_ClearITPendingBit(TIM3, TIM_IT_Update);			//清除TIM2更新事件的中断标志位
 															//中断标志位必须清除
 															//否则中断将连续不断地触发，导致主程序卡死
