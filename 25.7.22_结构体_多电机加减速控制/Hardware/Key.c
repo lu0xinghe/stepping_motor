@@ -45,10 +45,14 @@ uint8_t Key_GetNum(void)
 	else if (GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_5) == 0 && CR2==1000)			//读PB11输入寄存器的状态，如果为0，则代表按键2按下
 	{
 		Key2_Num = 1;												//置键码为2
-        CR2=0; \
+        CR2=0; 
         TIM2->CCR2=0;
         TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);
         TIM_ITConfig(TIM2 , TIM_IT_CC2, DISABLE);
+        
+        TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Enable);
+        TIM_ITConfig(TIM2 , TIM_IT_CC1, ENABLE);
+        
         return Key2_Num;
 	}
 	

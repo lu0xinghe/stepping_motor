@@ -37,6 +37,7 @@ struct stepping_motor{
     int state;
 }; 
 
+void Trapezoidal_act(Input *I);
 void Veer_init(void);
 void limit_Init(void);
 int now_velocity(Input *I);

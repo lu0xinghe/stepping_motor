@@ -9,6 +9,8 @@ int TIM;			//定义在定时器中断里自增的变量
 int pulse_frequency_1;
 int pulse_frequency_2;
 struct stepping_motor ST_M1,ST_M2;
+int First_1=0;
+int First_2=0;
 
 void Veer_init(void)
 { 
@@ -21,15 +23,39 @@ void Veer_init(void)
   GPIO_LED.GPIO_Speed = GPIO_Speed_2MHz;  //IO口速度为2MHz
   GPIO_Init(GPIOA, &GPIO_LED);			  //根据设定参数初始化GPIOB0
   
-  GPIO_SetBits(GPIOA,GPIO_Pin_2|GPIO_Pin_3);	//GPIOB0输出高电平,初始化LED灭
+  GPIO_ResetBits(GPIOA,GPIO_Pin_2|GPIO_Pin_3);	//GPIOB0输出高电平,初始化LED灭
 }
 
 void limit_Init()
 {
-    CR1=1000;
-    while(Key_GetNum()!=1);
+    TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);
+    TIM_ITConfig(TIM2 , TIM_IT_CC1, DISABLE);
     CR2=1000;
     while(Key_GetNum()!=1);
+    CR1=1000;
+    while(Key_GetNum()!=1);
+}
+
+    
+void Trapezoidal_act(Input *I)
+{
+    if(I->ID==0&&First_1==0){
+    First_1++;
+    TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Enable);
+    TIM_ITConfig(TIM2 , TIM_IT_CC1, ENABLE);
+        if(I->X < 0){I->X=-I->X;GPIO_ResetBits(GPIOA,GPIO_Pin_2);}
+        else GPIO_SetBits(GPIOA,GPIO_Pin_2);
+     calculate_location(I);
+    }
+    if(I->ID==1&&First_2==0){
+    First_2++;
+    TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Enable);
+    TIM_ITConfig(TIM2 , TIM_IT_CC2, ENABLE);
+        if(I->X < 0){I->X=-I->X;GPIO_ResetBits(GPIOA,GPIO_Pin_3);}
+        else GPIO_SetBits(GPIOA,GPIO_Pin_3);
+     calculate_location(I);
+    }
+    now_velocity(I);
 }
 
 void calculate_location(Input *I)//加速度，减速度，最大速度，距离，百万级数值
@@ -58,6 +84,9 @@ void calculate_location(Input *I)//加速度，减速度，最大速度，距离，百万级数值
     I->add = I->add/A_1000X; I->cut = I->cut/A_1000X; I->Vt_MAX = I->Vt_MAX/A_1000X;
 }
 
+//0.3加速度放大10，速度3放大1000，路程与上函数同理*1000*1000        
+//输入后加速度为正常值，因为时间放大了1000，所以再计算加减速度段时级数为1000，所以要对齐。
+//在计算X_now时Vt的1000级乘Num的1000级，变为百万级，所以与初始化的百万级对齐
 int now_velocity(Input *I)//加速度，最大速度，距离
 {
     
@@ -66,18 +95,18 @@ int now_velocity(Input *I)//加速度，最大速度，距离
     else if(I->ID==1){ST_M = &ST_M2;}
     
     if (ST_M->bushu >= I->X/1000*6400/1000&&ST_M->Vt==0){
-        if(I->ID==0){ST_M->motor_EN=0;TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);pulse_frequency_1=0;}
-        if(I->ID==1){ST_M->motor_EN=0;TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);pulse_frequency_2=0;}
+        if(I->ID==0){ST_M->motor_EN=0;TIM_ITConfig(TIM2 , TIM_IT_CC1, DISABLE);TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);pulse_frequency_1=0;}
+        if(I->ID==1){ST_M->motor_EN=0;TIM_ITConfig(TIM2 , TIM_IT_CC2, DISABLE);TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);pulse_frequency_2=0;}
         ST_M->Vt = 0;
         return 0;
     }
-    ST_M->motor_EN=1;
+    else ST_M->motor_EN=1;
     if (ST_M->shape == 1)
     {
         if (ST_M->X_add >= ST_M->X_now)
         {
             ST_M->Vt = I->add * ST_M->Num / A_1000X;//1000倍
-            ST_M->last_Num_yun = ST_M->Num;
+            ST_M->last_Num_yun = ST_M->Num;                        
             ST_M->state = 0;
             location(I);
         }
@@ -116,9 +145,8 @@ int now_velocity(Input *I)//加速度，最大速度，距离
             ST_M->state = 3;
             location(I);
         }
-        else if (I->X - 0.01 <= ST_M->X_now)
+        else if (I->X <= ST_M->X_now)
         {
-            TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);
             ST_M->Vt = 0;
         }
     }
@@ -173,24 +201,6 @@ void TIM2_IRQHandler(void)//定时器比较中断
         if(ST_M2.Vt!=0)ST_M2.bushu++;
     }
 }
-
-//void TIM2_IRQHandler(void)//定时器比较中断
-//{
-//    if (TIM_GetITStatus(TIM2, TIM_IT_CC1) == SET) //左前
-//    {
-//        TIM_ClearITPendingBit(TIM2, TIM_IT_CC1);
-//        TIM = TIM_GetCapture1(TIM2);
-//        TIM_SetCompare1(TIM2, TIM + CR1); \
-//        if(ST_M1.Vt!=0)ST_M1.bushu++;
-//    }
-//    if (TIM_GetITStatus(TIM2, TIM_IT_CC2) == SET) //右前
-//    {
-//        TIM_ClearITPendingBit(TIM2, TIM_IT_CC2);
-//        TIM = TIM_GetCapture2(TIM2);
-//        TIM_SetCompare2(TIM2, TIM + CR2);
-//        if(ST_M2.Vt!=0)ST_M2.bushu++;
-//    }
-//}
 
 void TIM3_IRQHandler(void)
 {
