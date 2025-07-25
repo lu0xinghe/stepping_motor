@@ -10,7 +10,7 @@
 extern struct stepping_motor ST_M1;
 extern struct stepping_motor ST_M2;
 
-Input Input1={0,1,1,1,90},Input2={1,1,1,1,-360};
+Input Input1={0,1,1,2,45},Input2={1,2,2,4,90};
 Input *I_1 = &Input1;
 Input *I_2 = &Input2;
 

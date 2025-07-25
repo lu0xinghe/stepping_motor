@@ -3,7 +3,7 @@
 <title>Static Call Graph - [.\Objects\Project.axf]</title></head>
 <body><HR>
 <H1>Static Call Graph for image .\Objects\Project.axf</H1><HR>
-<BR><P>#&#060CALLGRAPH&#062# ARM Linker, 5060960: Last Updated: Thu Jul 24 00:35:58 2025
+<BR><P>#&#060CALLGRAPH&#062# ARM Linker, 5060960: Last Updated: Thu Jul 24 11:28:13 2025
 <BR><P>
 <H3>Maximum Stack Usage =        128 bytes + Unknown(Cycles, Untraceable Function Pointers)</H3><H3>
 Call chain for Maximum Stack Depth:</H3>
@@ -312,7 +312,7 @@ Global Symbols
 <P><STRONG><a name="[2]"></a>HardFault_Handler</STRONG> (Thumb, 4 bytes, Stack size 0 bytes, stm32f10x_it.o(i.HardFault_Handler))
 <BR>[Address Reference Count : 1]<UL><LI> startup_stm32f10x_md.o(RESET)
 </UL>
-<P><STRONG><a name="[41]"></a>Key_GetNum</STRONG> (Thumb, 156 bytes, Stack size 8 bytes, key.o(i.Key_GetNum))
+<P><STRONG><a name="[41]"></a>Key_GetNum</STRONG> (Thumb, 128 bytes, Stack size 8 bytes, key.o(i.Key_GetNum))
 <BR><BR>[Stack]<UL><LI>Max Depth = 20<LI>Call Chain = Key_GetNum &rArr; TIM_CCxCmd
 </UL>
 <BR>[Calls]<UL><LI><a href="#[42]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;GPIO_ReadInputDataBit
@@ -631,7 +631,7 @@ Global Symbols
 <BR>[Called By]<UL><LI><a href="#[64]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Trapezoidal_act
 </UL>
 
-<P><STRONG><a name="[6e]"></a>limit_Init</STRONG> (Thumb, 62 bytes, Stack size 8 bytes, trapezoidal_drive.o(i.limit_Init))
+<P><STRONG><a name="[6e]"></a>limit_Init</STRONG> (Thumb, 122 bytes, Stack size 8 bytes, trapezoidal_drive.o(i.limit_Init))
 <BR><BR>[Stack]<UL><LI>Max Depth = 28<LI>Call Chain = limit_Init &rArr; Key_GetNum &rArr; TIM_CCxCmd
 </UL>
 <BR>[Calls]<UL><LI><a href="#[41]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Key_GetNum

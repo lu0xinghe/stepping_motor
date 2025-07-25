@@ -30,10 +30,18 @@ void limit_Init()
 {
     TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);
     TIM_ITConfig(TIM2 , TIM_IT_CC1, DISABLE);
-    CR2=1000;
-    while(Key_GetNum()!=1);
+    TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);
+    TIM_ITConfig(TIM2 , TIM_IT_CC2, DISABLE);
+    
+    
+    TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Enable);
+    TIM_ITConfig(TIM2 , TIM_IT_CC1, ENABLE);
     CR1=1000;
     while(Key_GetNum()!=1);
+    TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Enable);
+    TIM_ITConfig(TIM2 , TIM_IT_CC2, ENABLE);
+    CR2=1000;
+    while(Key_GetNum()!=2);
 }
 
     
