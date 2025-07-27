@@ -2,6 +2,7 @@
 .\objects\coordinate_calculation.o: C:\Keil_v5\ARM\ARMCC\Bin\..\include\math.h
 .\objects\coordinate_calculation.o: C:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\coordinate_calculation.o: ALG\Coordinate calculation.h
+.\objects\coordinate_calculation.o: ALG\Trapezoidal_drive.h
 .\objects\coordinate_calculation.o: .\Start\stm32f10x.h
 .\objects\coordinate_calculation.o: .\Start\core_cm3.h
 .\objects\coordinate_calculation.o: C:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h

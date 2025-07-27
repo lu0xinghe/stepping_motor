@@ -1,5 +1,6 @@
 #include "stm32f10x.h" 
 #include "Trapezoidal_drive.h"
+#include "Coordinate calculation.h"
 #include "Timer.h"
 #include "PWM.h"
 #include "Key.h"
@@ -8,9 +9,8 @@ int TIM;			//定义在定时器中断里自增的变量
 
 int pulse_frequency_1;
 int pulse_frequency_2;
-struct stepping_motor ST_M1,ST_M2;
-int First_1=0;
-int First_2=0;
+struct stepping_motor ST_M1={1},ST_M2={1};
+int First_1=1, First_2=1;
 
 void Veer_init(void)
 { 
@@ -44,31 +44,42 @@ void limit_Init()
     while(Key_GetNum()!=2);
 }
 
+void reset_ST_M(Input *I)
+{
+    struct stepping_motor *ST_M;
+    if(I->ID==0){ST_M = &ST_M1;First_1=0;}
+    else if(I->ID==1){ST_M = &ST_M2;First_2=0;}
+    ST_M->bushu = 0;
+    ST_M->Num = 0;
+    ST_M->X_now = 0;
+    ST_M->motor_EN=1;
+}
+
     
 void Trapezoidal_act(Input *I)
 {
-    if(I->ID==0&&First_1==0){
-    First_1++;
+    if(I->ID==0&&First_1==0&&ST_M1.motor_EN==1){
+    First_1=1;
     TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Enable);
     TIM_ITConfig(TIM2 , TIM_IT_CC1, ENABLE);
         if(I->X < 0){I->X=-I->X;GPIO_ResetBits(GPIOA,GPIO_Pin_2);}
         else GPIO_SetBits(GPIOA,GPIO_Pin_2);
      calculate_location(I);
     }
-    if(I->ID==1&&First_2==0){
-    First_2++;
+    if(I->ID==1&&First_2==0&&ST_M2.motor_EN==1){
+    First_2=1;
     TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Enable);
     TIM_ITConfig(TIM2 , TIM_IT_CC2, ENABLE);
         if(I->X < 0){I->X=-I->X;GPIO_ResetBits(GPIOA,GPIO_Pin_3);}
         else GPIO_SetBits(GPIOA,GPIO_Pin_3);
      calculate_location(I);
     }
-    now_velocity(I);
+    if(ST_M1.motor_EN==1 || ST_M2.motor_EN==1) now_velocity(I);
 }
 
 void calculate_location(Input *I)//加速度，减速度，最大速度，距离，百万级数值
 {
-    I->add = I->add*A_1000XX; I->cut = I->cut*A_1000XX; I->Vt_MAX = I->Vt_MAX*A_1000XX/10; I->X = I->X*A_1000XX/ 3600;
+    I->X = I->X/ 360;
     
     struct stepping_motor *ST_M;
     if(I->ID==0)ST_M = &ST_M1;
@@ -102,13 +113,6 @@ int now_velocity(Input *I)//加速度，最大速度，距离
     if(I->ID==0){ST_M = &ST_M1;}
     else if(I->ID==1){ST_M = &ST_M2;}
     
-    if (ST_M->bushu >= I->X/1000*6400/1000&&ST_M->Vt==0){
-        if(I->ID==0){ST_M->motor_EN=0;TIM_ITConfig(TIM2 , TIM_IT_CC1, DISABLE);TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);pulse_frequency_1=0;}
-        if(I->ID==1){ST_M->motor_EN=0;TIM_ITConfig(TIM2 , TIM_IT_CC2, DISABLE);TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);pulse_frequency_2=0;}
-        ST_M->Vt = 0;
-        return 0;
-    }
-    else ST_M->motor_EN=1;
     if (ST_M->shape == 1)
     {
         if (ST_M->X_add >= ST_M->X_now)
@@ -156,6 +160,13 @@ int now_velocity(Input *I)//加速度，最大速度，距离
         {
             ST_M->Vt = 0;
         }
+    }
+    
+    if (ST_M->bushu >= I->X/1000*6400/1000&&ST_M->Vt==0){
+        ST_M->motor_EN=0;
+        if(I->ID==0){TIM_ITConfig(TIM2 , TIM_IT_CC1, DISABLE);TIM_CCxCmd(TIM2, TIM_Channel_1, TIM_CCx_Disable);pulse_frequency_1=0;}
+        if(I->ID==1){TIM_ITConfig(TIM2 , TIM_IT_CC2, DISABLE);TIM_CCxCmd(TIM2, TIM_Channel_2, TIM_CCx_Disable);pulse_frequency_2=0;}
+        return 0;
     }
     return 0; 
 }
@@ -215,7 +226,6 @@ void TIM3_IRQHandler(void)
 	{
         if(ST_M1.motor_EN==1)ST_M1.Num++;												
         if(ST_M2.motor_EN==1)ST_M2.Num++;//Num为时间的1000倍
-        
 		TIM_ClearITPendingBit(TIM3, TIM_IT_Update);			//清除TIM2更新事件的中断标志位
 															//中断标志位必须清除
 															//否则中断将连续不断地触发，导致主程序卡死

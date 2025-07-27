@@ -29,6 +29,7 @@
 .\objects\trapezoidal_drive.o: .\Library\stm32f10x_wwdg.h
 .\objects\trapezoidal_drive.o: .\Library\misc.h
 .\objects\trapezoidal_drive.o: ALG\Trapezoidal_drive.h
+.\objects\trapezoidal_drive.o: ALG\Coordinate calculation.h
 .\objects\trapezoidal_drive.o: .\System\Timer.h
 .\objects\trapezoidal_drive.o: .\Hardware\PWM.h
 .\objects\trapezoidal_drive.o: .\Hardware\Key.h

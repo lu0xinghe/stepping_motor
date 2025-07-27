@@ -177,13 +177,4 @@ void USART1_IRQHandler(void)
 																//如果已经读取了数据寄存器，也可以不执行此代码
 	}
     
-    if(USART_GetFlagStatus(USART1, USART_FLAG_ORE) != RESET)
-	{
-		//(void)USARTx->SR;
-		//(vois)USARTx->DR; //先读SR再读DR寄存器
-		
-		USART_ReceiveByte(USART1);
-		
-		//USART_ClearFlag(USART1, USART_FLAG_ORE);
-	}
 }
